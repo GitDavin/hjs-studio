@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HJS Studio</title>
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="stylesheet" href="node_modules/codemirror/lib/codemirror.css">
+  <link rel="stylesheet" href="node_modules/codemirror/theme/dracula.css">
+  <style>
+    :root {
+      --bg-base: #090d16;
+      --bg-surface: #111827;
+      --border: #1f2937;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-base);
+      color: var(--text-main);
+      overflow: hidden;
+    }
+    header {
+      height: 56px;
+      background: linear-gradient(90deg, #0f172a 0%, #1e1b4b 100%);
+      border-bottom: 1px solid #312e81;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+      background: linear-gradient(to right, #38bdf8, #a855f7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand img {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+    .project-name {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid #334155;
+      color: var(--text-main);
+      -webkit-text-fill-color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      outline: none;
+    }
+    .project-name:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    .actions { display: flex; gap: 10px; }
+    button {
+      background: rgba(30, 41, 59, 0.8);
+      color: var(--text-main);
+      border: 1px solid #334155;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover { background: #334155; transform: translateY(-1px); }
+    button.primary {
+      background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+      color: white;
+      border: none;
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.4);
+    }
+    button.primary:hover { filter: brightness(1.1); }
+    .workspace { display: flex; flex: 1; height: calc(100vh - 56px); }
+    .editors {
+      width: 50%;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid #1e293b;
+    }
+    .pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-bottom: 1px solid #1e293b;
+    }
+    .pane:last-child { border-bottom: none; }
+    .pane-header {
+      background: var(--bg-surface);
+      padding: 6px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #1e293b;
+    }
+    .lang-badge { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .dot.html { background: #f97316; box-shadow: 0 0 8px #f97316; }
+    .dot.css { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+    .dot.js { background: #eab308; box-shadow: 0 0 8px #eab308; }
+    .editor-wrap { flex: 1; position: relative; overflow: hidden; }
+    .CodeMirror {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      font-family: "Fira Code", "JetBrains Mono", monospace;
+      font-size: 13.5px;
+      line-height: 1.55;
+      background: #0b101b !important;
+    }
+    .CodeMirror-gutters {
+      background: #0f1626 !important;
+      border-right: 1px solid #1e293b !important;
+    }
+    .preview-container {
+      width: 50%;
+      display: flex;
+      flex-direction: column;
+      background: white;
+    }
+    .preview-header {
+      background: var(--bg-surface);
+      padding: 6px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      justify-content: space-between;
+    }
+    .status-pill { color: #4ade80; font-size: 10px; }
+    iframe { flex: 1; width: 100%; border: none; background: white; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="icon.png" alt="HJS Logo">
+      <span>HJS STUDIO</span>
+      <input type="text" id="projectName" class="project-name" value="my-app" placeholder="Project Name">
+    </div>
+    <div class="actions">
+      <input type="file" id="fileInput" accept=".hjs" style="display: none;">
+      <button onclick="document.getElementById('fileInput').click()">Open .hjs</button>
+      <button onclick="exportHTML()">Export App (.html)</button>
+      <button class="primary" onclick="downloadHJS()">Save .hjs</button>
+    </div>
+  </header>
+  <div class="workspace">
+    <div class="editors">
+      <div class="pane">
+        <div class="pane-header"><span class="lang-badge"><span class="dot html"></span>HTML5</span></div>
+        <div class="editor-wrap"><textarea id="html"></textarea></div>
+      </div>
+      <div class="pane">
+        <div class="pane-header"><span class="lang-badge"><span class="dot css"></span>CSS3</span></div>
+        <div class="editor-wrap"><textarea id="css"></textarea></div>
+      </div>
+      <div class="pane">
+        <div class="pane-header"><span class="lang-badge"><span class="dot js"></span>JavaScript</span></div>
+        <div class="editor-wrap"><textarea id="js"></textarea></div>
+      </div>
+    </div>
+    <div class="preview-container">
+      <div class="preview-header">
+        <span>Live Output</span>
+        <span class="status-pill">LIVE SYNC</span>
+      </div>
+      <iframe id="preview"></iframe>
+    </div>
+  </div>
+  <script src="node_modules/codemirror/lib/codemirror.js"></script>
+  <script src="node_modules/codemirror/mode/xml/xml.js"></script>
+  <script src="node_modules/codemirror/mode/javascript/javascript.js"></script>
+  <script src="node_modules/codemirror/mode/css/css.js"></script>
+  <script src="node_modules/codemirror/mode/htmlmixed/htmlmixed.js"></script>
+  <script src="node_modules/codemirror/addon/edit/closebrackets.js"></script>
+  <script src="node_modules/codemirror/addon/edit/closetag.js"></script>
+  <script>
+    const nameEl = document.getElementById('projectName');
+    const preview = document.getElementById('preview');
+    const commonConfig = {
+      theme: 'dracula',
+      lineNumbers: true,
+      tabSize: 2,
+      indentWithTabs: false,
+      autoCloseBrackets: true,
+      autoCloseTags: true,
+      lineWrapping: true
+    };
+    const htmlEditor = CodeMirror.fromTextArea(document.getElementById('html'), { ...commonConfig, mode: 'htmlmixed' });
+    const cssEditor = CodeMirror.fromTextArea(document.getElementById('css'), { ...commonConfig, mode: 'css' });
+    const jsEditor = CodeMirror.fromTextArea(document.getElementById('js'), { ...commonConfig, mode: 'javascript' });
+    htmlEditor.setValue(`<div class="card">\n  <h1>HJS Studio</h1>\n  <p>Full HTML, CSS & JS syntax highlighting enabled.</p>\n  <button id="btn">Test Script</button>\n</div>`);
+    cssEditor.setValue(`body {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  height: 100vh;\n  margin: 0;\n  background: #0f172a;\n  color: #f8fafc;\n  font-family: system-ui, sans-serif;\n}\n.card {\n  background: #1e293b;\n  padding: 2.5rem;\n  border-radius: 16px;\n  border: 1px solid #334155;\n  text-align: center;\n}\nbutton {\n  margin-top: 1rem;\n  background: #38bdf8;\n  color: #0f172a;\n  font-weight: bold;\n  border: none;\n  padding: 10px 22px;\n  border-radius: 8px;\n  cursor: pointer;\n}`);
+    jsEditor.setValue(`document.getElementById('btn').addEventListener('click', () => {\n  alert('HJS Studio is running!');\n});`);
+    function buildDocument() {
+      return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${nameEl.value || 'HJS App'}</title><style>${cssEditor.getValue()}</style></head><body>${htmlEditor.getValue()}<script>${jsEditor.getValue()}<\/script></body></html>`;
+    }
+    function updatePreview() { preview.srcdoc = buildDocument(); }
+    [htmlEditor, cssEditor, jsEditor].forEach(ed => ed.on('change', updatePreview));
+    function downloadHJS() {
+      const projectData = {
+        app: "HJS Studio",
+        version: "2.0",
+        name: nameEl.value || "untitled",
+        html: htmlEditor.getValue(),
+        css: cssEditor.getValue(),
+        js: jsEditor.getValue()
+      };
+      const blob = new Blob([JSON.stringify(projectData, null, 2)], { type: "application/json" });
+      triggerDownload(blob, `${projectData.name}.hjs`);
+    }
+    function exportHTML() {
+      const fileName = nameEl.value || "untitled";
+      const blob = new Blob([buildDocument()], { type: "text/html" });
+      triggerDownload(blob, `${fileName}.html`);
+    }
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        try {
+          const data = JSON.parse(event.target.result);
+          if (data.html !== undefined && data.css !== undefined && data.js !== undefined) {
+            nameEl.value = data.name || file.name.replace('.hjs', '');
+            htmlEditor.setValue(data.html);
+            cssEditor.setValue(data.css);
+            jsEditor.setValue(data.js);
+            updatePreview();
+          } else { alert("Invalid .hjs file format."); }
+        } catch (err) { alert("Could not read .hjs file."); }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+    updatePreview();
+  </script>
+</body>
+</html>

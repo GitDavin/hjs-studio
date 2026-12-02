@@ -1,0 +1,47 @@
+{
+  "name": "hjs-studio",
+  "productName": "HJS Studio",
+  "version": "2.0.0",
+  "description": "HTML, CSS, and JS Desktop Studio",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron . --no-sandbox",
+    "build:appimage": "electron-builder --linux AppImage",
+    "build:exe": "electron-builder --win nsis",
+    "build:dmg": "electron-builder --mac dmg"
+  },
+  "build": {
+    "appId": "com.hjs.studio",
+    "productName": "HJS Studio",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "index.html",
+      "icon.png",
+      "logo.svg",
+      "node_modules/codemirror/**/*"
+    ],
+    "linux": {
+      "icon": "icon.png",
+      "target": ["AppImage"],
+      "category": "Development"
+    },
+    "win": {
+      "icon": "icon.png",
+      "target": ["nsis"]
+    },
+    "mac": {
+      "icon": "icon.png",
+      "target": ["dmg"]
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "codemirror": "^5.65.18"
+  }
+}
